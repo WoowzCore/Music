@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение треков — старые → новые</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161a22;
+    --line: #262c38;
+    --text: #e6e9ef;
+    --muted: #8a93a6;
+    --ok: #4ade80;
+    --warn: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 64px;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .controls {
+    display: flex; gap: 12px; flex-wrap: wrap; align-items: center;
+    margin-bottom: 16px;
+  }
+  input[type="search"] {
+    flex: 1 1 260px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  input[type="search"]:focus { border-color: #3b82f6; }
+  .count { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  h2 .tag {
+    font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 99px;
+    margin-left: 8px; vertical-align: middle;
+  }
+  .tag.ok { background: rgba(74,222,128,.15); color: var(--ok); }
+  .tag.warn { background: rgba(251,191,36,.15); color: var(--warn); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #1b202a; }
+  td.old { color: #c9cfdb; }
+  td.arrow { color: var(--muted); width: 24px; text-align: center; }
+  td.new { color: #ffffff; }
+  ul.uncertain { background: var(--panel); border-radius: 10px; padding: 14px 14px 14px 32px; margin: 0; }
+  ul.uncertain li { margin: 4px 0; font-size: 13.5px; }
+  .empty { color: var(--muted); padding: 16px; text-align: center; }
+  code { background: #0b0d11; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+ЭТОТ МУСОР ВРЕМЕННЫЙ!!!!<br>
+
+  <h1>Сравнение треков: старые → новые</h1>
+  <div class="sub">
+    Уверенные совпадения по названию. Добавленные соавторы и исправленные авторы не считаются различием.
+  </div>
+
+  <div class="controls">
+    <input type="search" id="q" placeholder="Поиск по старому или новому имени…" autocomplete="off">
+    <span class="count" id="count"></span>
+  </div>
+
+  <h2>Совпадения <span class="tag ok" id="okCount"></span></h2>
+  <table>
+    <thead>
+      <tr><th style="width:44%">Старый файл</th><th></th><th>Новый файл</th></tr>
+    </thead>
+    <tbody id="matched"></tbody>
+  </table>
+
+  <h2>Неуверенные <span class="tag warn" id="warnCount"></span></h2>
+  <ul class="uncertain" id="uncertain"></ul>
+
+</div>
+
+<script>
+  // [старое имя, новое имя]
+  const MATCHED = [
+    ["Art Fact - Whom Are You Dancing For_.mp3", "Art Fact---Whom Are You Dancing For.mp3"],
+    ["Avith Ortega - Betrayal.mp3", "Avith Ortega,Akira Yamaoka---Betrayal.mp3"],
+    ["Avith Ortega - Dopamine for Her Professing - Edit.mp3", "Avith Ortega---Dopamine for Her Professing - Edit.mp3"],
+    ["Avith Ortega - Leisure Time.mp3", "Avith Ortega---Leisure Time.mp3"],
+    ["Betatrip - useless.mp3", "Betatrip---useless.mp3"],
+    ["Blod Besvimelse - Misanthrop.mp3", "Blod Besvimelse---Misanthrop.mp3"],
+    ["Constant Smiles - Restlessness (I Dont Sleep Well).mp3", "Constant Smiles---Restlessness (I Don't Sleep Well).mp3"],
+    ["crossing bridges - Deep Under the Surface of Level 7.mp3", "crossing bridges,Violet A. Foster---Deep Under the Surface of Level 7.mp3"],
+    ["crossing bridges - Lighters.mp3", "crossing bridges,Violet A. Foster---Lighters.mp3"],
+    ["crossing bridges - WaterWorld43.mp3", "crossing bridges,Violet A. Foster---WaterWorld43.mp3"],
+    ["Cult Member - The Ravedeath Still Hurts.mp3", "Cult Member---The Ravedeath Still Hurts.mp3"],
+    ["Cult Member - U Weren't Here I Really Miss You.mp3", "Cult Member,Mia Martina---U Weren't Here I Really Miss You.mp3"],
+    ["CXRGI - weeping (Slowed).mp3", "CXRGI---weeping (Slowed).mp3"],
+    ["Dargaard - The Infinite.mp3", "Dargaard---The Infinite.mp3"],
+    ["Dargaard - Thy Fleeing Time.mp3", "Dargaard---Thy Fleeing Time.mp3"],
+    ["DJ DR4GM4SHROOM - INTERN3T EXPLOR3R.mp3", "DJ DR4GM4SHROOM---INTERN3T EXPLOR3R.mp3"],
+    ["Dottie Evans - Tonight You Belong to Me.mp3", "Dottie Evans,Audrey Marsh---Tonight You Belong to Me.mp3"],
+    ["dxnrm - restless dreams.mp3", "dxnrm---restless dreams.mp3"],
+    ["dxnrm - why i'm here.mp3", "dxnrm---why i'm here.mp3"],
+    ["DXXDLY - Eerie.mp3", "DXXDLY---Eerie.mp3"],
+    ["EDARUMA - Recent Past.mp3", "EDARUMA---Recent Past.mp3"],
+    ["fadinglight - company.mp3", "fadinglight---company.mp3"],
+    ["FM Skyline - body_texture render.mp3", "FM Skyline---bodytexture render.mp3"],
+    ["FM Skyline - Harlequin.mp3", "FM Skyline---Harlequin.mp3"],
+    ["Glwzbll - GLW2000.mp3", "Glwzbll---GLW2000.mp3"],
+    ["Green-House - Xylem.mp3", "Green-House---Xylem.mp3"],
+    ["Grouper - Poison Tree.mp3", "Grouper---Poison Tree.mp3"],
+    ["Harold Budd - LAventure.mp3", "Harold Budd,Robin Guthrie---L'Aventure.mp3"],
+    ["Kero Kero Bonito - I'd Rather Sleep.mp3", "Kero Kero Bonito---I'd Rather Sleep.mp3"],
+    ["KISYZ - Six Forty Seven.mp3", "KISYZ---Six Forty Seven.mp3"],
+    ["latex fruit - Loveme2.mp3", "latex fruit---#Loveme2.mp3"],
+    ["Lemon Demon - Brodyquest.mp3", "Lemon Demon---Brodyquest.mp3"],
+    ["Lifeformed - Undiscovery.mp3", "Lifeformed---Undiscovery.mp3"],
+    ["LobotomyCorporation OST  - Second Warning.mp3", "Studio EIM---Second Warning.mp3"],
+    ["Lustre - Let Go Like Leaves of Fall.mp3", "Lustre---Let Go Like Leaves of Fall.mp3"],
+    ["Lustre - Petrichor.mp3", "Lustre---Petrichor.mp3"],
+    ["Marc Acardipane - Return to Zero Beztebya.mp3", "Marc Acardipane---Return to Zero Beztebya.mp3"],
+    ["mayten - self reflection.mp3", "mayten---self reflection.mp3"],
+    ["Mega Degrod - Athoth a go!! go!!!.mp3", "Machine Girl---Athoth a Go!! Go!!.mp3"],
+    ["Mega Degrod - Xleepy.mp3", "Machine Girl---Xleepy.mp3"],
+    ["Mietze Conte - d(-_-)b dreaming of your latte art d(-_-)b.mp3", "Mietze Conte,1tbsp---d(-_-)b dreaming of your latte art d(-_-)b.mp3"],
+    ["Mild High Club - Homage.mp3", "Mild High Club---Homage.mp3"],
+    ["Molina - Hey Kids.mp3", "Molina,Late Verlane---Hey Kids.mp3"],
+    ["myxtica - Old Doll (out of tune) (slowed).mp3", "myxtica---Old Doll (out of tune) (slowed).mp3"],
+    ["naran ratan - Forevertime Journeys II.mp3", "naran ratan---Forevertime Journeys II.mp3"],
+    ["Noisemaker - Magna Aliqua.mp3", "Noisemaker---Magna Aliqua.mp3"],
+    ["Oliver Buckland - backroom labyrinth.mp3", "Oliver Buckland---backroom labyrinth.mp3"],
+    ["Oliver Buckland - Dead God Graveyard.mp3", "Oliver Buckland---Dead God Graveyard.mp3"],
+    ["Oliver Buckland - espial.mp3", "Oliver Buckland---espial.mp3"],
+    ["Oliver Buckland - vacillate.mp3", "Oliver Buckland---vacillate.mp3"],
+    ["Oneheart - snowfall.mp3", "Oneheart,reidenshi---snowfall.mp3"],
+    ["Paavoharju - Valo tihkuu kaiken lapi.mp3", "Paavoharju---Valo tihkuu kaiken lapi.mp3"],
+    ["Pathetic - escalator.mp3", "pathetic240px---escalator.mp3"],
+    ["permskiy krai - The Virus.mp3", "PERMSKY KRAY---The Virus.mp3"],
+    ["Piers Baron - The Last Night on Earth.mp3", "Piers Baron---The Last Night on Earth.mp3"],
+    ["Polligopkalo - bloodyangel.mp666.mp3", "Polligopkalo,epellepsi---bloodyangel.mp666.mp3"],
+    ["Pye Corner Audio - Hollow Earth.mp3", "Pye Corner Audio---Hollow Earth.mp3"],
+    ["Raymond Scott - Portofino 2.mp3", "Raymond Scott---Portofino 2.mp3"],
+    ["Robin Guthrie - Imperial.mp3", "Robin Guthrie---Imperial.mp3"],
+    ["rodr1se - Hardstyle Drill 2009.mp3", "rodr1se---Hardstyle Drill 2009.mp3"],
+    ["rvfzme - Char.mp3", "rvfzme---Char.mp3"],
+    ["Sacre - An Ending (Arena Tv Series).mp3", "Sacre---An Ending (Arena Tv Series).mp3"],
+    ["Saul Stokes - Intra-Fantasy.mp3", "Saul Stokes---Intra-Fantasy.mp3"],
+    ["Saul Stokes - Spirit Control.mp3", "Saul Stokes---Spirit Control.mp3"],
+    ["Saul Stokes - The Telecine Ensemble.mp3", "Saul Stokes---The Telecine Ensemble.mp3"],
+    ["Seamoon - Six Synergies.mp3", "Seamoon---Six Synergies.mp3"],
+    ["Snow Strippers - Fantasy.mp3", "Snow Strippers---Fantasy.mp3"],
+    ["Snow Strippers - Wont Be Back Again.mp3", "Snow Strippers---Wont Be Back Again.mp3"],
+    ["Ssaliva - Arrow.mp3", "Ssaliva---Arrow.mp3"],
+    ["stvrshine - At the Speed of Light.mp3", "stvrshine---At the Speed of Light.mp3"],
+    ["stvrshine - Constant Anxiety.mp3", "stvrshine---Constant Anxiety.mp3"],
+    ["T.G.T.B. - Derelict.mp3", "T.G.T.B.---Derelict.mp3"],
+    ["tree.txt", "tree.txt"],
+    ["VAPERROR - Start Up.mp3", "VAPERROR---Start Up.mp3"],
+    ["VHS Logos - Sony.mp3", "VHS Logos---Sony.mp3"],
+    ["Viselnik - Dying Nature.mp3", "Висельник,Valeria Reine---Dying Nature.mp3"],
+    ["Visonia - The Amethyst City.mp3", "Visonia---The Amethyst City.mp3"],
+    ["Visonia - The Moon Doesn't Want to Look at You.mp3", "Visonia---The Moon Doesn't Want to Look at You.mp3"],
+    ["Wayne Hill - Left Bank Two (Vision On Gallery Theme).mp3", "Wayne Hill---Left Bank Two (Vision On Gallery Theme).mp3"],
+    ["Whitewoods - Beat Street.mp3", "Whitewoods---Beat Street.mp3"],
+    ["Yabujin - CHALICE OF MIND.mp3", "Yabujin---CHALICE OF MIND.mp3"],
+    ["yandere - dreamcore.mp3", "Yandere---dreamcore.mp3"]
+  ];
+
+  const UNCERTAIN = [
+    "alone land.mp3",
+    "M4 Vaporwave - Murderer Star.mp3",
+    "Nmesh - track 2.mp3",
+    "Nmesh - track.mp3",
+    "Ray Lynch.mp3",
+    "Rory in early 20s - track 2.mp3",
+    "Rory in early 20s - track.mp3",
+    "Spatial Manufacture Ltd..mp3",
+    "t e l e p a t h - track 2.mp3",
+    "t e l e p a t h - track 3.mp3",
+    "t e l e p a t h - track 4.mp3",
+    "t e l e p a t h - track.mp3",
+    "TPFL - track.mp3",
+    "Xxtarlit.mp3",
+    "ZanZiglatore.mp3"
+  ];
+
+  const esc = s => s.replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+
+  const q = document.getElementById("q");
+  const tbody = document.getElementById("matched");
+  const countEl = document.getElementById("count");
+
+  function render(filter) {
+    const f = filter.trim().toLowerCase();
+    const rows = MATCHED.filter(([o, n]) =>
+      !f || o.toLowerCase().includes(f) || n.toLowerCase().includes(f)
+    );
+
+    tbody.innerHTML = rows.length
+      ? rows.map(([o, n]) =>
+          `<tr><td class="old">${esc(o)}</td><td class="arrow">→</td><td class="new">${esc(n)}</td></tr>`
+        ).join("")
+      : `<tr><td colspan="3" class="empty">Ничего не найдено</td></tr>`;
+
+    countEl.textContent = f
+      ? `Найдено: ${rows.length} из ${MATCHED.length}`
+      : `Всего совпадений: ${MATCHED.length}`;
+  }
+
+  q.addEventListener("input", () => render(q.value));
+
+  document.getElementById("okCount").textContent = MATCHED.length;
+  document.getElementById("warnCount").textContent = UNCERTAIN.length;
+  document.getElementById("uncertain").innerHTML =
+    UNCERTAIN.map(n => `<li><code>${esc(n)}</code></li>`).join("");
+
+  render("");
+</script>
+</body>
+</html>
